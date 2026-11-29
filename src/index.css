@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #faf8f3;
+  --color-paper-dark: #efeadf;
+  --color-ink: #14161a;
+  --color-ink-soft: #1f232a;
+  --color-cornflower: #6495ed;
+  --color-cornflower-dark: #4a7ad8;
+  --color-cornflower-light: #dbe6fb;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-24px) rotate(8deg); }
+}
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes gradient-shift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.animate-float { animation: float 6s ease-in-out infinite; }
+.animate-fade-up { animation: fade-up 0.5s ease-out both; }
+.animate-gradient { background-size: 200% 200%; animation: gradient-shift 12s ease infinite; }
+
+.paper-dots {
+  background-color: var(--color-paper);
+  background-image: radial-gradient(rgb(20 22 26 / 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float, .animate-fade-up, .animate-gradient { animation: none; }
+}
+@page {
+  margin: 16mm;
+}
+
+@media print {
+  body {
+    background: #fff !important;
+  }
+}
