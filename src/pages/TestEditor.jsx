@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase'
 import MathText from '../components/MathText'
 import AIGenerator from '../components/AIGenerator'
 import TheoryBuilder from '../components/TheoryBuilder'
+import TimeLimit from '../components/TimeLimit'
 
 const letters = ['A', 'B', 'C', 'D']
 const emptyForm = { body: '', options: ['', '', '', ''], correct: 0, marks: 1 }
@@ -24,7 +25,7 @@ export default function TestEditor() {
 
   async function load() {
     const [t, q] = await Promise.all([
-      supabase.from('tests').select('id, title, status, classes(name)').eq('id', id).single(),
+      supabase.from('tests').select('id, title, status, duration_minutes, classes(name)').eq('id', id).single(),
       supabase.from('questions').select('*').eq('test_id', id).order('position'),
     ])
     if (t.error || q.error) setError((t.error || q.error).message)
@@ -140,6 +141,7 @@ export default function TestEditor() {
       </div>
 
       {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-600">{error}</p>}
+      <TimeLimit testId={id} value={test.duration_minutes} onSaved={load} />
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         {/* Left column: builders */}

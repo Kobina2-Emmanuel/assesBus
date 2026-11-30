@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { GraduationCap, Mail, Lock, User, Eye, EyeOff, Loader2 } from 'lucide-react'
+import { GraduationCap, Mail, Lock, User, Eye, EyeOff, Loader2, Ticket } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 const symbols = [
@@ -36,30 +36,37 @@ export default function Login() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
+  const [invite, setInvite] = useState('')
 
   const isLogin = mode === 'login'
 
   async function submit(e) {
-    e.preventDefault()
-    setBusy(true)
-    setError('')
-    setNotice('')
+  e.preventDefault()
+  setBusy(true)
+  setError('')
+  setNotice('')
 
-    if (isLogin) {
-      const { error } = await supabase.auth.signInWithPassword({ email, password })
-      if (error) setError(error.message)
-    } else {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { data: { full_name: fullName } },
-      })
-      if (error) setError(error.message)
-      else if (!data.session) setNotice('Account created. Check your email to confirm it, then log in.')
+  if (isLogin) {
+    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    if (error) setError(error.message)
+  } else {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: { full_name: fullName, invite_code: invite.trim() } },
+    })
+    if (error) {
+      setError(
+        error.message.toLowerCase().includes('database error')
+          ? 'That invite code is invalid or has already been used.'
+          : error.message
+      )
+    } else if (!data.session) {
+      setNotice('Account created. Check your email to confirm it, then log in.')
     }
-    setBusy(false)
   }
-
+  setBusy(false)
+}
   return (
     <div className="flex min-h-screen bg-paper">
       {/* Showcase panel: laptops only */}
@@ -121,6 +128,14 @@ export default function Login() {
                 />
               </div>
             )}
+            {!isLogin && (
+  <div className="animate-fade-up" style={{ animationDelay: '0.08s' }}>
+    <Field
+      icon={Ticket} type="text" required placeholder="Invite code"
+      value={invite} onChange={(e) => setInvite(e.target.value)}
+    />
+  </div>
+)}
 
             <div className="animate-fade-up" style={{ animationDelay: '0.1s' }}>
               <Field

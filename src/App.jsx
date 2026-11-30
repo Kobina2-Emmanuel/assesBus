@@ -13,6 +13,8 @@ import StudentLogin from './pages/StudentLogin'
 import StudentHome from './pages/StudentHome'
 import StudentTest from './pages/StudentTest'
 import Marking from './pages/Marking'
+import StudentScores from './pages/StudentScores'
+import StudentMe from './pages/StudentMe'
 
 export default function App() {
   const [session, setSession] = useState(undefined)
@@ -34,6 +36,9 @@ export default function App() {
         <Route path="/student" element={<StudentLogin />} />
         <Route path="/student/tests" element={<StudentHome />} />
         <Route path="/student/tests/:id" element={<StudentTest />} />
+      <Route path="/student/scores" element={<StudentScores />} />
+<Route path="/student/me" element={<StudentMe />} />
+       
 
         <Route path="/tests/:id/print" element={teacher(<TestPrint />)} />
 

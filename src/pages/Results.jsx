@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import Papa from 'papaparse'
-import { Download, Loader2, BarChart3, Users, Trophy, Percent, Info } from 'lucide-react'
+import { Download, Loader2, BarChart3, Users, Trophy, Percent, Info, Archive } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 export default function Results() {
-  const [tests, setTests] = useState([])
-  const [testId, setTestId] = useState('')
+  const [live, setLive] = useState([])
+  const [archived, setArchived] = useState([])
+  const [sel, setSel] = useState('')
   const [rows, setRows] = useState([])
   const [totalMarks, setTotalMarks] = useState(0)
   const [hasWritten, setHasWritten] = useState(false)
@@ -13,59 +14,123 @@ export default function Results() {
   const [loadingRows, setLoadingRows] = useState(false)
   const [error, setError] = useState('')
 
-  const test = tests.find((t) => t.id === testId)
+  const isArchived = sel.startsWith('arch:')
+  const selId = sel.slice(sel.indexOf(':') + 1)
+  const liveTest = !isArchived ? live.find((t) => t.id === selId) : null
+  const archTest = isArchived ? archived.find((t) => t.id === selId) : null
+  const className = liveTest ? liveTest.classes?.name : archTest?.class_name
+  const testTitle = liveTest ? liveTest.title : archTest?.title
 
   useEffect(() => {
-    supabase
-      .from('tests')
-      .select('id, title, class_id, classes(name)')
-      .order('created_at', { ascending: false })
-      .then(({ data, error }) => {
-        if (error) setError(error.message)
-        else {
-          setTests(data)
-          setTestId(data[0]?.id ?? '')
-        }
-        setLoading(false)
-      })
+    Promise.all([
+      supabase
+        .from('tests')
+        .select('id, title, class_id, classes(name)')
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('archived_tests')
+        .select('id, class_name, title, out_of, archived_at')
+        .order('archived_at', { ascending: false }),
+    ]).then(([t, a]) => {
+      const err = t.error || a.error
+      if (err) setError(err.message)
+      else {
+        setLive(t.data)
+        setArchived(a.data)
+        setSel(t.data[0] ? `live:${t.data[0].id}` : a.data[0] ? `arch:${a.data[0].id}` : '')
+      }
+      setLoading(false)
+    })
   }, [])
 
   useEffect(() => {
-    if (!test) return
-    setLoadingRows(true)
-    Promise.all([
-      supabase.from('students').select('id, name').eq('class_id', test.class_id).order('name'),
-      supabase.from('submissions').select('student_id, total_score, submitted_at').eq('test_id', test.id),
-      supabase.from('questions').select('kind, max_marks').eq('test_id', test.id),
-    ]).then(([st, su, qu]) => {
-      const err = st.error || su.error || qu.error
-      if (err) {
-        setError(err.message)
-        setLoadingRows(false)
-        return
+    if (!sel) return
+    let cancelled = false
+    const id = sel.slice(sel.indexOf(':') + 1)
+
+    async function run() {
+      setLoadingRows(true)
+
+      if (sel.startsWith('arch:')) {
+        const at = archived.find((a) => a.id === id)
+        const { data, error } = await supabase
+          .from('score_records')
+          .select('*')
+          .eq('archived_test_id', id)
+          .order('student_name')
+        if (cancelled) return
+        if (error) {
+          setError(error.message)
+          setLoadingRows(false)
+          return
+        }
+        const total = Number(at?.out_of ?? 0)
+        setTotalMarks(total)
+        setHasWritten(false)
+        setRows(
+          data.map((r) => {
+            const score = r.submitted ? Number(r.score ?? 0) : null
+            return {
+              id: r.id,
+              name: r.student_name,
+              submitted: r.submitted,
+              score,
+              percent: r.submitted && total > 0 ? Math.round((score / total) * 1000) / 10 : null,
+              at: r.submitted_at,
+              switches: r.tab_switches ?? 0,
+              auto: !!r.auto_submitted,
+            }
+          })
+        )
+      } else {
+        const t = live.find((x) => x.id === id)
+        if (!t) return
+        const [st, su, qu] = await Promise.all([
+          supabase.from('students').select('id, name').eq('class_id', t.class_id).order('name'),
+          supabase
+            .from('submissions')
+            .select('student_id, total_score, submitted_at, tab_switches, auto_submitted')
+            .eq('test_id', t.id),
+          supabase.from('questions').select('kind, max_marks').eq('test_id', t.id),
+        ])
+        if (cancelled) return
+        const err = st.error || su.error || qu.error
+        if (err) {
+          setError(err.message)
+          setLoadingRows(false)
+          return
+        }
+        const total = qu.data.reduce((sum, q) => sum + Number(q.max_marks), 0)
+        const bySub = new Map(su.data.map((s) => [s.student_id, s]))
+        setTotalMarks(total)
+        setHasWritten(qu.data.some((q) => q.kind !== 'objective'))
+        setRows(
+          st.data.map((s) => {
+            const sub = bySub.get(s.id)
+            const score = sub ? Number(sub.total_score ?? 0) : null
+            return {
+              id: s.id,
+              name: s.name,
+              submitted: !!sub,
+              score,
+              percent: sub && total > 0 ? Math.round((score / total) * 1000) / 10 : null,
+              at: sub?.submitted_at ?? null,
+              switches: sub?.tab_switches ?? 0,
+              auto: !!sub?.auto_submitted,
+            }
+          })
+        )
       }
-      const total = qu.data.reduce((sum, q) => sum + Number(q.max_marks), 0)
-      const bySub = new Map(su.data.map((s) => [s.student_id, s]))
-      setTotalMarks(total)
-      setHasWritten(qu.data.some((q) => q.kind !== 'objective'))
-      setRows(
-        st.data.map((s) => {
-          const sub = bySub.get(s.id)
-          const score = sub ? Number(sub.total_score ?? 0) : null
-          return {
-            id: s.id,
-            name: s.name,
-            submitted: !!sub,
-            score,
-            percent: sub && total > 0 ? Math.round((score / total) * 1000) / 10 : null,
-            at: sub?.submitted_at ?? null,
-          }
-        })
-      )
+
       setError('')
       setLoadingRows(false)
-    })
-  }, [testId, tests])
+    }
+
+    run()
+    return () => {
+      cancelled = true
+    }
+  }, [sel, live, archived])
 
   const done = rows.filter((r) => r.submitted)
   const average = done.length ? Math.round((done.reduce((s, r) => s + r.percent, 0) / done.length) * 10) / 10 : 0
@@ -75,20 +140,22 @@ export default function Results() {
     const csv = Papa.unparse(
       rows.map((r) => ({
         Name: r.name,
-        Class: test.classes?.name ?? '',
-        Test: test.title,
+        Class: className ?? '',
+        Test: testTitle ?? '',
         Status: r.submitted ? 'Submitted' : 'Not submitted',
         Score: r.submitted ? r.score : '',
         'Out of': totalMarks,
         Percentage: r.submitted ? r.percent : '',
         'Submitted at': r.at ? new Date(r.at).toLocaleString() : '',
+        'Left test page (times)': r.submitted ? r.switches : '',
+        'Auto-submitted at time limit': r.submitted ? (r.auto ? 'Yes' : 'No') : '',
       }))
     )
     const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `${test.classes?.name ?? 'class'} - ${test.title} - results.csv`
+    a.download = `${className ?? 'class'} - ${testTitle ?? 'test'} - results.csv`
     a.click()
     URL.revokeObjectURL(url)
   }
@@ -98,6 +165,8 @@ export default function Results() {
     { icon: Percent, label: 'Average', value: done.length ? `${average}%` : '-' },
     { icon: Trophy, label: 'Highest', value: done.length ? `${highest} / ${totalMarks}` : '-' },
   ]
+
+  const nothing = live.length === 0 && archived.length === 0
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -121,7 +190,7 @@ export default function Results() {
         <div className="mt-16 flex justify-center text-cornflower">
           <Loader2 className="animate-spin" size={28} />
         </div>
-      ) : tests.length === 0 ? (
+      ) : nothing ? (
         <div className="mt-10 rounded-3xl border-2 border-dashed border-ink/15 bg-white/60 p-10 text-center">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-cornflower-light text-cornflower-dark">
             <BarChart3 size={28} />
@@ -132,16 +201,36 @@ export default function Results() {
       ) : (
         <>
           <select
-            value={testId}
-            onChange={(e) => setTestId(e.target.value)}
+            value={sel}
+            onChange={(e) => setSel(e.target.value)}
             className="animate-fade-up mt-6 w-full rounded-xl border border-ink/15 bg-white px-4 py-3 outline-none transition focus:border-cornflower focus:ring-4 focus:ring-cornflower/20"
           >
-            {tests.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.classes?.name} · {t.title}
-              </option>
-            ))}
+            {live.length > 0 && (
+              <optgroup label="Active tests">
+                {live.map((t) => (
+                  <option key={t.id} value={`live:${t.id}`}>
+                    {t.classes?.name} · {t.title}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            {archived.length > 0 && (
+              <optgroup label="Deleted tests (scores kept)">
+                {archived.map((a) => (
+                  <option key={a.id} value={`arch:${a.id}`}>
+                    {a.class_name} · {a.title}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
+
+          {isArchived && archTest && (
+            <p className="mt-3 flex items-start gap-2 rounded-xl bg-paper-dark p-3 text-sm text-ink/70">
+              <Archive size={16} className="mt-0.5 shrink-0" />
+              This test was deleted on {new Date(archTest.archived_at).toLocaleDateString()}. Its scores are kept here.
+            </p>
+          )}
 
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             {stats.map(({ icon: Icon, label, value }, i) => (
@@ -164,7 +253,8 @@ export default function Results() {
           {hasWritten && (
             <p className="mt-4 flex items-start gap-2 rounded-xl bg-cornflower-light/60 p-3 text-sm text-ink/80">
               <Info size={16} className="mt-0.5 shrink-0" />
-              This test has written questions. Scores here count the objective questions only, until written answers are marked.
+              This test has written questions. Only approved written marks are counted, so approve them on the Marking page to
+              complete the totals.
             </p>
           )}
 
@@ -174,13 +264,14 @@ export default function Results() {
             </div>
           ) : (
             <div className="mt-4 overflow-x-auto rounded-2xl border border-ink/10 bg-white">
-              <table className="w-full min-w-[420px] text-left text-sm">
+              <table className="w-full min-w-[520px] text-left text-sm">
                 <thead className="bg-paper-dark text-xs uppercase tracking-widest text-ink/60">
                   <tr>
                     <th className="px-4 py-3">Student</th>
                     <th className="px-4 py-3">Status</th>
                     <th className="px-4 py-3 text-right">Score</th>
                     <th className="px-4 py-3 text-right">%</th>
+                    <th className="px-4 py-3 text-right">Left page</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -200,12 +291,21 @@ export default function Results() {
                         {r.submitted ? `${r.score} / ${totalMarks}` : '-'}
                       </td>
                       <td className="px-4 py-3 text-right text-ink">{r.submitted ? `${r.percent}%` : '-'}</td>
+                      <td className="px-4 py-3 text-right">
+                        {r.submitted && r.switches > 0 ? (
+                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
+                            {r.switches}x
+                          </span>
+                        ) : (
+                          '-'
+                        )}
+                      </td>
                     </tr>
                   ))}
                   {rows.length === 0 && (
                     <tr>
-                      <td colSpan={4} className="px-4 py-6 text-center text-ink/50">
-                        No students in this class yet.
+                      <td colSpan={5} className="px-4 py-6 text-center text-ink/50">
+                        No students recorded for this test.
                       </td>
                     </tr>
                   )}

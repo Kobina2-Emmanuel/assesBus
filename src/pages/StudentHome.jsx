@@ -1,36 +1,68 @@
-import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { FileText, Loader2, CheckCircle2, ArrowRight, Clock } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { FileText, Loader2, ArrowRight, Clock, CheckCircle2, Sparkles, PenLine } from 'lucide-react'
 import StudentShell from '../components/StudentShell'
-import { getStudent, clearStudent, studentRpc } from '../lib/student'
+import useCountUp from '../lib/useCountUp'
+import useStudentTests from '../lib/useStudentTests'
+import { getStudent } from '../lib/student'
+
+const symbols = [
+  { s: '∫', top: '-6%', left: '62%', delay: '0s', size: 'text-7xl' },
+  { s: 'π', top: '48%', left: '82%', delay: '1s', size: 'text-6xl' },
+  { s: 'Σ', top: '58%', left: '50%', delay: '2s', size: 'text-5xl' },
+]
+
+function greeting() {
+  const h = new Date().getHours()
+  if (h < 12) return 'Good morning'
+  if (h < 17) return 'Good afternoon'
+  return 'Good evening'
+}
+
+function Stat({ label, value }) {
+  const shown = useCountUp(value, 800)
+  return (
+    <div className="flex-1 rounded-2xl bg-white/10 p-3 backdrop-blur">
+      <p className="text-3xl font-bold">{Math.round(shown)}</p>
+      <p className="text-xs uppercase tracking-widest text-paper/60">{label}</p>
+    </div>
+  )
+}
 
 export default function StudentHome() {
-  const navigate = useNavigate()
-  const [tests, setTests] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    if (!getStudent()) {
-      navigate('/student', { replace: true })
-      return
-    }
-    studentRpc('student_tests')
-      .then(setTests)
-      .catch((err) => {
-        if (err.message.includes('Invalid login')) {
-          clearStudent()
-          navigate('/student', { replace: true })
-        } else setError(err.message)
-      })
-      .finally(() => setLoading(false))
-  }, [navigate])
+  const { tests, loading, error } = useStudentTests()
+  const student = getStudent()
+  const first = (student?.name ?? '').split(' ')[0]
+  const pending = tests.filter((t) => !t.submitted)
+  const done = tests.filter((t) => t.submitted)
 
   return (
     <StudentShell>
-      <div className="animate-fade-up">
-        <p className="text-sm font-semibold uppercase tracking-widest text-cornflower-dark">Your work</p>
-        <h1 className="mt-1 text-3xl font-bold text-ink">Tests</h1>
+      {/* Hero */}
+      <div
+        className="animate-fade-up relative overflow-hidden rounded-3xl bg-ink p-6 text-paper shadow-xl shadow-ink/20"
+        style={{
+          backgroundImage:
+            'radial-gradient(circle at 15% 10%, rgb(100 149 237 / 0.4), transparent 50%), radial-gradient(circle at 90% 95%, rgb(100 149 237 / 0.25), transparent 50%)',
+        }}
+      >
+        {symbols.map((x) => (
+          <span
+            key={x.s}
+            className={`animate-float pointer-events-none absolute select-none font-serif text-cornflower/25 ${x.size}`}
+            style={{ top: x.top, left: x.left, animationDelay: x.delay }}
+          >
+            {x.s}
+          </span>
+        ))}
+        <p className="relative flex items-center gap-2 text-sm text-paper/70">
+          <Sparkles size={14} className="text-cornflower" /> {greeting()}
+        </p>
+        <h1 className="relative mt-1 text-4xl font-bold">{first || 'Student'}</h1>
+        <p className="relative mt-1 text-paper/60">{student?.class_name}</p>
+        <div className="relative mt-5 flex gap-3">
+          <Stat label="To do" value={pending.length} />
+          <Stat label="Done" value={done.length} />
+        </div>
       </div>
 
       {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-600">{error}</p>}
@@ -39,64 +71,66 @@ export default function StudentHome() {
         <div className="mt-16 flex justify-center text-cornflower">
           <Loader2 className="animate-spin" size={28} />
         </div>
-      ) : tests.length === 0 ? (
-        <div className="animate-fade-up mt-8 rounded-3xl border-2 border-dashed border-ink/15 bg-white/60 p-10 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-cornflower-light text-cornflower-dark">
-            <FileText size={28} />
+      ) : pending.length === 0 ? (
+        <div className="animate-fade-up mt-8 rounded-3xl border border-ink/10 bg-white/70 p-8 text-center">
+          <div className="animate-pulse-soft mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-cornflower text-ink">
+            <CheckCircle2 size={32} />
           </div>
-          <h2 className="mt-4 text-xl font-semibold text-ink">Nothing to do yet</h2>
-          <p className="mt-1 text-ink/60">Your teacher has not published a test for your class.</p>
+          <h2 className="mt-4 text-xl font-semibold text-ink">All caught up</h2>
+          <p className="mt-1 text-ink/60">
+            {tests.length === 0
+              ? 'Your teacher has not published a test for your class yet.'
+              : 'You have finished every test. Check your Scores tab.'}
+          </p>
         </div>
       ) : (
-        <div className="mt-6 space-y-3">
-          {tests.map((t, i) => {
-            const hasWritten = Number(t.total_marks) > Number(t.objective_marks)
-            return (
-              <div
-                key={t.id}
-                style={{ animationDelay: `${i * 60}ms` }}
-                className="animate-fade-up rounded-2xl border border-ink/10 bg-white p-4"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-ink text-cornflower">
-                    <FileText size={22} />
+        <>
+          <h2 className="mt-8 text-sm font-semibold uppercase tracking-widest text-ink/50">Waiting for you</h2>
+          <div className="mt-3 space-y-3">
+            {pending.map((t, i) => {
+              const written = Number(t.total_marks) > Number(t.objective_marks)
+              return (
+                <Link
+                  key={t.id}
+                  to={`/student/tests/${t.id}`}
+                  style={{ animationDelay: `${i * 80}ms` }}
+                  className="animate-fade-up group relative block overflow-hidden rounded-2xl border border-ink/10 bg-white p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-cornflower hover:shadow-xl hover:shadow-cornflower/20 active:scale-[0.98]"
+                >
+                  <div className="absolute inset-y-0 left-0 w-1.5 bg-cornflower" />
+                  <div className="flex items-center gap-3 pl-2">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-ink text-cornflower transition-transform duration-300 group-hover:rotate-6">
+                      <FileText size={22} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="truncate text-lg font-semibold text-ink">{t.title}</h3>
+                      <div className="mt-1 flex flex-wrap gap-1.5 text-xs">
+                        <span className="rounded-full bg-paper-dark px-2.5 py-0.5 font-medium text-ink/70">
+                          {t.question_count} questions
+                        </span>
+                        <span className="rounded-full bg-paper-dark px-2.5 py-0.5 font-medium text-ink/70">
+                          {t.total_marks} marks
+                        </span>
+                        {written && (
+                          <span className="flex items-center gap-1 rounded-full bg-cornflower-light px-2.5 py-0.5 font-medium text-ink">
+                            <PenLine size={11} /> Written
+                          </span>
+                        )}
+                      </div>
+                      {t.due_at && (
+                        <p className="mt-1.5 flex items-center gap-1 text-xs text-ink/50">
+                          <Clock size={12} /> Due {new Date(t.due_at).toLocaleString()}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cornflower text-ink transition-transform duration-300 group-hover:translate-x-1">
+                      <ArrowRight size={18} />
+                    </div>
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-lg font-semibold text-ink">{t.title}</h3>
-                    <p className="text-sm text-ink/60">
-                      {t.question_count} questions · {t.total_marks} marks
-                    </p>
-                    {t.due_at && (
-                      <p className="mt-1 flex items-center gap-1 text-xs text-ink/50">
-                        <Clock size={12} /> Due {new Date(t.due_at).toLocaleString()}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                {t.submitted ? (
-                  <div className="mt-3 flex items-center gap-2 rounded-xl bg-cornflower-light/60 p-3 text-sm text-ink">
-                    <CheckCircle2 size={18} className="shrink-0 text-cornflower-dark" />
-                    <span>
-                      Submitted ·{' '}
-                      <strong>
-                        {t.score} / {hasWritten ? t.objective_marks : t.total_marks}
-                      </strong>
-                      {hasWritten && ' on the objective part. Written answers are marked by your teacher.'}
-                    </span>
-                  </div>
-                ) : (
-                  <Link
-                    to={`/student/tests/${t.id}`}
-                    className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-ink px-4 py-3 font-semibold text-paper transition hover:-translate-y-0.5 hover:bg-ink-soft"
-                  >
-                    Start test <ArrowRight size={18} />
-                  </Link>
-                )}
-              </div>
-            )
-          })}
-        </div>
+                </Link>
+              )
+            })}
+          </div>
+        </>
       )}
     </StudentShell>
   )

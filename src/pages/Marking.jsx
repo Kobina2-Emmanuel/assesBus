@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Sparkles, Loader2, Check, CheckCheck, AlertTriangle, Square, ClipboardCheck } from 'lucide-react'
+import {
+  Sparkles, Loader2, Check, CheckCheck, AlertTriangle, Square, ClipboardCheck, Eye,
+} from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { askAI } from '../lib/ai'
 import MathText from '../components/MathText'
@@ -44,9 +46,9 @@ export default function Marking() {
     const { data, error } = await supabase
       .from('answers')
       .select(
-        'id, answer_text, ai_score, ai_reasoning, low_confidence, final_score, approved, ' +
+        'id, answer_text, photo_paths, ai_score, ai_reasoning, ai_transcription, low_confidence, final_score, approved, ' +
           'questions!inner(id, body, kind, max_marks, marking_scheme, position), ' +
-          'submissions!inner(test_id, students(name))'
+          'submissions!inner(test_id, tab_switches, students(name))'
       )
       .eq('submissions.test_id', id)
       .neq('questions.kind', 'objective')
@@ -57,24 +59,39 @@ export default function Marking() {
       return
     }
 
-    const list = data
-      .map((a) => ({
-        id: a.id,
-        student: a.submissions?.students?.name ?? 'Unknown student',
-        question: a.questions,
-        answer: a.answer_text ?? '',
-        aiScore: a.ai_score,
-        reasoning: a.ai_reasoning,
-        low: !!a.low_confidence,
-        approved: !!a.approved,
-        draft: a.approved ? a.final_score : a.ai_score ?? '',
-      }))
-      .sort(
-        (x, y) =>
-          x.student.localeCompare(y.student) || Number(x.question.position) - Number(y.question.position)
-      )
+    let list = data.map((a) => ({
+      id: a.id,
+      student: a.submissions?.students?.name ?? 'Unknown student',
+      switches: a.submissions?.tab_switches ?? 0,
+      question: a.questions,
+      answer: a.answer_text ?? '',
+      paths: a.photo_paths ?? [],
+      photos: [],
+      aiScore: a.ai_score,
+      reasoning: a.ai_reasoning,
+      transcription: a.ai_transcription,
+      low: !!a.low_confidence,
+      approved: !!a.approved,
+      draft: a.approved ? a.final_score : a.ai_score ?? '',
+    }))
+
+    // Signed links so the teacher (and the AI) can open the private photos
+    const paths = [...new Set(list.flatMap((x) => x.paths))]
+    const urlMap = {}
+    if (paths.length) {
+      const { data: signed, error: signError } = await supabase.storage
+        .from('answer-photos')
+        .createSignedUrls(paths, 3600)
+      if (signError) setError(signError.message)
+      else signed.forEach((s) => s.signedUrl && (urlMap[s.path] = s.signedUrl))
+    }
+    list = list.map((x) => ({ ...x, photos: x.paths.map((p) => urlMap[p]).filter(Boolean) }))
+
+    list.sort(
+      (x, y) =>
+        x.student.localeCompare(y.student) || Number(x.question.position) - Number(y.question.position)
+    )
     setItems(list)
-    setError('')
     setLoadingItems(false)
   }
 
@@ -88,24 +105,31 @@ export default function Marking() {
 
   async function aiMark(item) {
     let patch
-    if (!item.answer.trim()) {
-      patch = { ai_score: 0, ai_reasoning: 'No answer was given.', low_confidence: false }
+    if (!item.answer.trim() && item.photos.length === 0) {
+      patch = { ai_score: 0, ai_reasoning: 'No answer was given.', ai_transcription: null, low_confidence: false }
     } else {
       const res = await askAI({
         task: 'mark_answer',
         question: item.question.body,
         scheme: item.question.marking_scheme,
         answer: item.answer,
+        images: item.photos,
         marks: Number(item.question.max_marks),
       })
       const score = Math.min(Math.max(Number(res.score) || 0, 0), Number(item.question.max_marks))
-      patch = { ai_score: score, ai_reasoning: res.reasoning || '', low_confidence: res.confidence === 'low' }
+      patch = {
+        ai_score: score,
+        ai_reasoning: res.reasoning || '',
+        ai_transcription: item.photos.length ? res.transcription || null : null,
+        low_confidence: res.confidence === 'low',
+      }
     }
     const { error } = await supabase.from('answers').update(patch).eq('id', item.id)
     if (error) throw new Error(error.message)
     patchItem(item.id, {
       aiScore: patch.ai_score,
       reasoning: patch.ai_reasoning,
+      transcription: patch.ai_transcription,
       low: patch.low_confidence,
       draft: patch.ai_score,
     })
@@ -137,7 +161,7 @@ export default function Marking() {
         failed++
         setError(`${failed} answer${failed > 1 ? 's' : ''} could not be marked. Last error: ${err.message}`)
       }
-      await wait(700)
+      await wait(todo[i].photos.length ? 1500 : 700)
     }
     setProgress(null)
   }
@@ -182,7 +206,7 @@ export default function Marking() {
         <p className="text-sm font-semibold uppercase tracking-widest text-cornflower-dark">Written answers</p>
         <h1 className="mt-1 text-4xl font-bold text-ink">Marking</h1>
         <p className="mt-2 text-ink/60">
-          The AI drafts a mark from your scheme. You check it, adjust if needed, then approve.
+          The AI drafts a mark from your scheme, reading typed answers and photos. You check it, adjust if needed, then approve.
         </p>
       </div>
 
@@ -278,11 +302,23 @@ export default function Marking() {
             <div className="mt-4 space-y-4">
               {shown.map((x) => {
                 const max = Number(x.question.max_marks)
+                const empty = !x.answer.trim() && x.photos.length === 0
                 return (
                   <div key={x.id} className="animate-fade-up rounded-2xl border border-ink/10 bg-white p-4">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-full bg-ink px-3 py-1 text-xs font-semibold text-paper">{x.student}</span>
                       <span className="text-xs font-semibold text-ink/50">Question {x.question.position}</span>
+                      {x.photos.length > 0 && (
+                        <span className="rounded-full bg-paper-dark px-2.5 py-1 text-xs font-semibold text-ink/70">
+                          {x.photos.length} photo{x.photos.length > 1 ? 's' : ''}
+                        </span>
+                      )}
+                      {x.switches > 0 && (
+  <span className="flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">
+    <AlertTriangle size={12} /> Left test page {x.switches}x
+  </span>
+)}
+
                       {x.low && !x.approved && (
                         <span className="flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">
                           <AlertTriangle size={12} /> AI unsure, check this one
@@ -301,12 +337,31 @@ export default function Marking() {
 
                     <div className="mt-3 rounded-xl bg-paper p-3">
                       <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-ink/40">Student answer</p>
-                      {x.answer.trim() ? (
-                        <p className="whitespace-pre-wrap text-ink">{x.answer}</p>
-                      ) : (
-                        <p className="italic text-ink/50">No answer given.</p>
+                      {x.answer.trim() && <p className="whitespace-pre-wrap text-ink">{x.answer}</p>}
+                      {x.photos.length > 0 && (
+                        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                          {x.photos.map((url, i) => (
+                            <a key={i} href={url} target="_blank" rel="noreferrer" className="group relative block overflow-hidden rounded-xl ring-1 ring-ink/10">
+                              <img src={url} alt={`Photo ${i + 1}`} className="h-40 w-full bg-white object-cover transition group-hover:scale-105" />
+                              <span className="absolute bottom-1 right-1 flex items-center gap-1 rounded-full bg-ink/80 px-2 py-0.5 text-[11px] text-paper">
+                                <Eye size={11} /> Open
+                              </span>
+                            </a>
+                          ))}
+                        </div>
                       )}
+                      {empty && <p className="italic text-ink/50">No answer given.</p>}
                     </div>
+
+                    {x.transcription && (
+                      <div className="mt-3 rounded-xl bg-cornflower-light/40 p-3 text-sm text-ink">
+                        <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-ink/50">
+                          What the AI read from the photo
+                        </p>
+                        <MathText text={x.transcription} />
+                        <p className="mt-2 text-xs text-ink/50">Compare this with the photo. Misreadings affect the mark.</p>
+                      </div>
+                    )}
 
                     {x.question.marking_scheme?.steps?.length > 0 && (
                       <details className="mt-3 rounded-xl bg-paper p-3 text-sm">
