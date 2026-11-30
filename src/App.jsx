@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { supabase } from './lib/supabase'
-import Layout from './components/Layout'
+import Layout from './components/layout'
 import Login from './pages/Login'
 import Classes from './pages/Classes'
 import ClassDetail from './pages/ClassDetail'
