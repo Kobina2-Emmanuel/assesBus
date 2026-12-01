@@ -1,13 +1,17 @@
 @import "tailwindcss";
 
 @theme {
-  --color-paper: #faf8f3;
-  --color-paper-dark: #efeadf;
-  --color-ink: #14161a;
-  --color-ink-soft: #1f232a;
-  --color-cornflower: #6495ed;
-  --color-cornflower-dark: #4a7ad8;
-  --color-cornflower-light: #dbe6fb;
+  --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Bricolage Grotesque', 'Poppins', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --color-paper: #ffffff;
+  --color-paper-dark: #f1f1f1;
+  --color-ink: #050505;
+  --color-ink-soft: #151515;
+  --color-cornflower: #54bcff;
+  --color-cornflower-dark: #0a74bd;
+  --color-cornflower-light: #e3f4ff;
 }
 
 @keyframes float {
@@ -22,29 +26,6 @@
   0% { background-position: 0% 50%; }
   50% { background-position: 100% 50%; }
   100% { background-position: 0% 50%; }
-}
-
-.animate-float { animation: float 6s ease-in-out infinite; }
-.animate-fade-up { animation: fade-up 0.5s ease-out both; }
-.animate-gradient { background-size: 200% 200%; animation: gradient-shift 12s ease infinite; }
-
-.paper-dots {
-  background-color: var(--color-paper);
-  background-image: radial-gradient(rgb(20 22 26 / 0.09) 1px, transparent 1px);
-  background-size: 22px 22px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-float, .animate-fade-up, .animate-gradient { animation: none; }
-}
-@page {
-  margin: 16mm;
-}
-
-@media print {
-  body {
-    background: #fff !important;
-  }
 }
 @keyframes pop {
   0% { transform: scale(0.6); opacity: 0; }
@@ -64,19 +45,203 @@
   100% { transform: translateY(105vh) rotate(540deg); opacity: 0.9; }
 }
 @keyframes pulse-soft {
-  0%, 100% { box-shadow: 0 0 0 0 rgb(100 149 237 / 0.45); }
-  50% { box-shadow: 0 0 0 12px rgb(100 149 237 / 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgb(84 188 255 / 0.45); }
+  50% { box-shadow: 0 0 0 12px rgb(84 188 255 / 0); }
 }
 
+.animate-float { animation: float 6s ease-in-out infinite; }
+.animate-fade-up { animation: fade-up 0.5s ease-out both; }
+.animate-gradient { background-size: 200% 200%; animation: gradient-shift 12s ease infinite; }
 .animate-pop { animation: pop 0.5s ease-out both; }
 .animate-slide-left { animation: slide-left 0.35s ease-out both; }
 .animate-slide-right { animation: slide-right 0.35s ease-out both; }
 .animate-confetti { animation: confetti 3s ease-in forwards; }
 .animate-pulse-soft { animation: pulse-soft 2.2s ease-in-out infinite; }
 
+.paper-dots {
+  background-color: var(--color-paper);
+  background-image: radial-gradient(rgb(5 5 5 / 0.07) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
 .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
 
+/* Splash screen */
+@keyframes splash-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes splash-scan {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(300%); }
+}
+@keyframes splash-ring {
+  from { transform: scale(0.7); opacity: 0.6; }
+  to { transform: scale(3.2); opacity: 0; }
+}
+@keyframes splash-pop {
+  from { transform: scale(0); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes splash-draw { to { stroke-dashoffset: 0; } }
+@keyframes splash-letter {
+  from { transform: translateY(110%); }
+  to { transform: none; }
+}
+@keyframes splash-fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes splash-bar { to { width: 100%; } }
+@keyframes splash-leave {
+  from { clip-path: circle(150% at 50% 50%); }
+  to { clip-path: circle(0% at 50% 50%); }
+}
+
+.splash-grid {
+  background-image:
+    linear-gradient(rgb(84 188 255 / 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(84 188 255 / 0.14) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(circle at center, #000 0%, transparent 70%);
+  mask-image: radial-gradient(circle at center, #000 0%, transparent 70%);
+  animation: splash-fade 1.2s ease-out both;
+}
+.splash-scan {
+  background: linear-gradient(to bottom, transparent, rgb(84 188 255 / 0.16), transparent);
+  animation: splash-scan 2.4s ease-in-out 0.3s both;
+}
+.splash-ring {
+  opacity: 0;
+  animation: splash-ring 2.2s ease-out infinite;
+}
+.splash-logo { animation: splash-pop 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) 0.1s both; }
+.splash-tick {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: splash-draw 0.55s ease-out 0.65s forwards;
+}
+.splash-letter {
+  transform: translateY(110%);
+  animation: splash-letter 0.55s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.splash-tag {
+  opacity: 0;
+  animation: splash-fade-up 0.7s ease-out 1.9s both;
+}
+.splash-bar {
+  width: 0;
+  animation: splash-bar 2.3s cubic-bezier(0.6, 0, 0.2, 1) 0.6s forwards;
+}
+.splash-leave { animation: splash-leave 0.8s cubic-bezier(0.7, 0, 0.2, 1) forwards; }
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-pop, .animate-slide-left, .animate-slide-right,
-  .animate-confetti, .animate-pulse-soft { animation: none; }
+  .animate-float, .animate-fade-up, .animate-gradient, .animate-pop,
+  .animate-slide-left, .animate-slide-right, .animate-confetti, .animate-pulse-soft {
+    animation: none;
+  }
+  .splash-grid, .splash-scan, .splash-ring, .splash-logo, .splash-leave { animation: none; }
+  .splash-ring { display: none; }
+  .splash-tick { stroke-dashoffset: 0; animation: none; }
+  .splash-letter { transform: none; animation: none; }
+  .splash-tag { opacity: 1; animation: none; }
+  .splash-bar { width: 100%; animation: none; }
+}
+
+@page {
+  margin: 16mm;
+}
+
+@media print {
+  body {
+    background: #fff !important;
+  }
+}
+
+/* Exam register look */
+@keyframes hl-draw { to { background-size: 100% 100%; } }
+
+.hl {
+  background-image: linear-gradient(
+    transparent 58%,
+    var(--color-cornflower) 58%,
+    var(--color-cornflower) 90%,
+    transparent 90%
+  );
+  background-repeat: no-repeat;
+  background-size: 0% 100%;
+  animation: hl-draw 0.7s cubic-bezier(0.6, 0, 0.2, 1) 0.35s forwards;
+  padding: 0 0.1em;
+  margin: 0 -0.1em;
+}
+
+.row {
+  background-image: linear-gradient(var(--color-cornflower-light), var(--color-cornflower-light));
+  background-repeat: no-repeat;
+  background-position: left;
+  background-size: 0% 100%;
+  transition: background-size 0.4s cubic-bezier(0.6, 0, 0.2, 1);
+}
+.row:hover,
+.row:focus-visible { background-size: 100% 100%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hl { animation: none; background-size: 100% 100%; }
+  .row { transition: none; }
+}
+
+/* Register look: round two */
+@keyframes marquee { to { transform: translateX(-50%); } }
+@keyframes stamp {
+  from { opacity: 0; transform: scale(2.4) rotate(-14deg); }
+  to { opacity: 1; transform: scale(1) rotate(-6deg); }
+}
+@keyframes box-fill { from { transform: scale(0); } to { transform: scale(1); } }
+
+.animate-marquee { animation: marquee 30s linear infinite; }
+
+.stamp {
+  display: inline-block;
+  transform: rotate(-6deg);
+  animation: stamp 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) var(--sd, 0.6s) both;
+}
+.box-fill { transform: scale(0); animation: box-fill 0.35s ease-out forwards; }
+.tick-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: splash-draw 0.45s ease-out forwards;
+}
+.rise {
+  transform: translateY(110%);
+  animation: splash-letter 0.6s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+
+.graph-bg {
+  background-color: var(--color-paper);
+  background-image:
+    linear-gradient(rgb(5 5 5 / 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(5 5 5 / 0.045) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.6s ease-out, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: var(--d, 0s);
+}
+.reveal.in { opacity: 1; transform: none; }
+.reveal .draw-x {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.8s cubic-bezier(0.6, 0, 0.2, 1);
+  transition-delay: calc(var(--d, 0s) + 0.15s);
+}
+.reveal.in .draw-x { transform: scaleX(1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee, .stamp, .box-fill, .tick-draw, .rise { animation: none; }
+  .box-fill { transform: none; }
+  .tick-draw { stroke-dashoffset: 0; }
+  .rise { transform: none; }
+  .stamp { opacity: 1; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .reveal .draw-x { transform: none; transition: none; }
 }

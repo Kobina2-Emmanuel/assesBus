@@ -74,7 +74,7 @@ export default function Login() {
         className="relative hidden flex-1 overflow-hidden bg-ink lg:block"
         style={{
           backgroundImage:
-            'radial-gradient(circle at 20% 15%, rgb(100 149 237 / 0.35), transparent 45%), radial-gradient(circle at 85% 85%, rgb(100 149 237 / 0.22), transparent 50%)',
+            'radial-gradient(circle at 20% 15%, rgb(84 188 255 / 0.35), transparent 45%), radial-gradient(circle at 85% 85%, rgb(84 188 255 / 0.22), transparent 50%)',
         }}
       >
         {symbols.map((x) => (

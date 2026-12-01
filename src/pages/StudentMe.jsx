@@ -24,7 +24,7 @@ export default function StudentMe() {
           className="h-28 bg-ink"
           style={{
             backgroundImage:
-              'radial-gradient(circle at 20% 20%, rgb(100 149 237 / 0.45), transparent 55%), radial-gradient(circle at 85% 90%, rgb(100 149 237 / 0.3), transparent 55%)',
+              'radial-gradient(circle at 20% 20%, rgb(84 188 255 / 0.45), transparent 55%), radial-gradient(circle at 85% 90%, rgb(84 188 255 / 0.3), transparent 55%)',
           }}
         />
         <div className="-mt-12 px-6 pb-6">
