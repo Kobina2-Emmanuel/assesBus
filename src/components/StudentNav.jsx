@@ -1,4 +1,4 @@
-import { NavLink, useLocation } from 'react-router-dom'
+import { NavLink } from 'react-router-dom'
 import { Home, BarChart3, User } from 'lucide-react'
 
 const tabs = [
@@ -8,36 +8,30 @@ const tabs = [
 ]
 
 export default function StudentNav() {
-  const { pathname } = useLocation()
-  const index = Math.max(0, tabs.findIndex((t) => pathname.startsWith(t.to)))
-
   return (
-    <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t-2 border-ink bg-white">
-      <div className="relative mx-auto flex max-w-2xl">
-        {/* One bar that slides between the tabs */}
-        <span
-          className="pointer-events-none absolute -top-[2px] left-0 w-1/3 transition-transform duration-300 ease-out"
-          style={{ transform: `translateX(${index * 100}%)` }}
-        >
-          <span className="mx-6 block h-1 bg-cornflower" />
-        </span>
-
+    <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 px-5">
+      <div className="mx-auto mb-4 flex max-w-sm items-center justify-between rounded-full bg-ink-raised p-1.5 shadow-2xl shadow-black/60 ring-1 ring-white/10">
         {tabs.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
+            aria-label={label}
             className={({ isActive }) =>
-              `flex flex-1 flex-col items-center gap-1 py-2.5 transition-colors active:scale-95 ${
-                isActive ? 'text-ink' : 'text-ink/45 hover:text-ink'
+              `flex h-11 items-center justify-center rounded-full transition-all duration-300 active:scale-95 ${
+                isActive ? 'gap-2 bg-white px-5 text-ink' : 'w-12 gap-0 text-mute hover:text-white'
               }`
             }
           >
             {({ isActive }) => (
               <>
-                <span key={isActive ? 'on' : 'off'} className={isActive ? 'animate-pop' : ''}>
-                  <Icon size={22} strokeWidth={isActive ? 2.25 : 1.75} />
+                <Icon size={20} strokeWidth={isActive ? 2.25 : 1.75} />
+                <span
+                  className={`overflow-hidden whitespace-nowrap text-sm font-medium transition-all duration-300 ${
+                    isActive ? 'max-w-20 opacity-100' : 'max-w-0 opacity-0'
+                  }`}
+                >
+                  {label}
                 </span>
-                <span className="font-mono text-[10px] font-bold uppercase tracking-widest">{label}</span>
               </>
             )}
           </NavLink>

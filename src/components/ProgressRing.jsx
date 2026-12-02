@@ -18,7 +18,7 @@ export default function ProgressRing({ percent = 0, size = 64, stroke = 7, child
         <circle
           cx={size / 2} cy={size / 2} r={r}
           fill="none" stroke="currentColor" strokeWidth={stroke}
-          className="text-ink/10"
+          className="text-white/15"
         />
         <circle
           cx={size / 2} cy={size / 2} r={r}
@@ -27,7 +27,7 @@ export default function ProgressRing({ percent = 0, size = 64, stroke = 7, child
           className="text-cornflower transition-all duration-1000 ease-out"
         />
       </svg>
-      <div className="absolute inset-0 flex items-center justify-center text-sm font-bold text-ink">
+      <div className="absolute inset-0 flex items-center justify-center text-sm font-semibold text-white">
         {children}
       </div>
     </div>

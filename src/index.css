@@ -12,6 +12,8 @@
   --color-cornflower: #54bcff;
   --color-cornflower-dark: #0a74bd;
   --color-cornflower-light: #e3f4ff;
+    --color-ink-raised: #1f1f1f;
+  --color-mute: #9a9a9a;
 }
 
 @keyframes float {
@@ -244,4 +246,21 @@
   .stamp { opacity: 1; }
   .reveal { opacity: 1; transform: none; transition: none; }
   .reveal .draw-x { transform: none; transition: none; }
+}
+/* Student side: dark app */
+@keyframes sheen {
+  0% { transform: translateX(-120%) skewX(-18deg); }
+  55%, 100% { transform: translateX(260%) skewX(-18deg); }
+}
+.sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 35%;
+  background: rgb(255 255 255 / 0.28);
+  animation: sheen 4.5s ease-in-out 1.2s infinite;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheen::after { display: none; }
 }

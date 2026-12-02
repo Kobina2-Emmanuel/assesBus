@@ -2,30 +2,26 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Loader2, Timer } from 'lucide-react'
 import StudentShell from '../components/StudentShell'
 import Logo from '../components/Logo'
-import Reveal from '../components/Reveal'
-import Ticker from '../components/Ticker'
-import RegisterStrip from '../components/RegisterStrip'
 import useCountUp from '../lib/useCountUp'
 import useStudentTests from '../lib/useStudentTests'
 import { getStudent } from '../lib/student'
 import { APP_NAME } from '../lib/brand'
 
 const titleCase = (s = '') => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()
-const chip = 'border border-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider'
-const isNew = (t) => t.created_at && Date.now() - new Date(t.created_at).getTime() < 3 * 86400000
+const plural = (n, word) => `${n} ${word}${Number(n) === 1 ? '' : 's'}`
 
 function greeting() {
   const h = new Date().getHours()
-  if (h < 12) return 'Good morning,'
-  if (h < 17) return 'Good afternoon,'
-  return 'Good evening,'
+  if (h < 12) return 'Good morning'
+  if (h < 17) return 'Good afternoon'
+  return 'Good evening'
 }
 
-function RiseText({ text, delay = 0.2, step = 0.05 }) {
+function RiseText({ text, delay = 0.15, step = 0.045 }) {
   return (
     <span aria-label={text}>
       {text.split('').map((ch, i) => (
-        <span key={i} aria-hidden="true" className="-mb-[0.2em] inline-block overflow-hidden pb-[0.2em] align-bottom">
+        <span key={i} aria-hidden="true" className="inline-block overflow-hidden pb-1 align-bottom">
           <span className="rise inline-block" style={{ animationDelay: `${delay + i * step}s` }}>
             {ch}
           </span>
@@ -35,24 +31,13 @@ function RiseText({ text, delay = 0.2, step = 0.05 }) {
   )
 }
 
-function Stat({ label, value }) {
-  const shown = useCountUp(value, 800)
+function Stat({ label, value, delay }) {
+  const shown = useCountUp(value, 900)
   return (
-    <div className="flex-1 px-4 py-4 first:pl-0">
-      <p className="font-display text-6xl font-extrabold leading-none tabular-nums text-ink">{Math.round(shown)}</p>
-      <p className="mt-2 font-mono text-[11px] font-bold uppercase tracking-widest text-ink/60">{label}</p>
+    <div className="animate-fade-up flex-1 rounded-2xl bg-ink-soft p-4" style={{ animationDelay: `${delay}ms` }}>
+      <p className="text-4xl font-semibold tabular-nums">{Math.round(shown)}</p>
+      <p className="mt-0.5 text-xs text-mute">{label}</p>
     </div>
-  )
-}
-
-function SectionHead({ children }) {
-  return (
-    <Reveal className="mt-10">
-      <div className="relative flex items-center gap-3 pb-1">
-        <h2 className="font-mono text-xs font-bold uppercase tracking-widest text-ink">{children}</h2>
-        <span className="draw-x h-px flex-1 bg-ink" />
-      </div>
-    </Reveal>
   )
 }
 
@@ -62,60 +47,103 @@ export default function StudentHome() {
   const first = titleCase((student?.name ?? '').split(' ')[0]) || 'Student'
   const pending = tests.filter((t) => !t.submitted)
   const done = tests.filter((t) => t.submitted)
-  const today = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short' })
-
-  const ticker = [
-    `${pending.length} ${pending.length === 1 ? 'test' : 'tests'} waiting`,
-    'Stay on the page during a test',
-    'Assess. Mark. Grow.',
-    student?.class_name ?? '',
-  ].filter(Boolean)
+  const [next, ...rest] = pending
+  const isWritten = (t) => Number(t.total_marks) > Number(t.objective_marks)
 
   return (
-    <StudentShell banner={<Ticker items={ticker} />}>
-      {/* Masthead */}
-      <header className="animate-fade-up flex items-center justify-between border-b-2 border-ink pb-3">
-        <span className="flex items-center gap-2 font-display text-lg font-extrabold tracking-tight text-ink">
-          <Logo size={24} animate /> {APP_NAME}
+    <StudentShell>
+      <header className="animate-fade-up flex items-center justify-between">
+        <span className="flex items-center gap-2 text-sm font-semibold">
+          <Logo size={22} animate /> {APP_NAME}
         </span>
-        <span className="text-right font-mono text-[11px] font-bold uppercase leading-tight tracking-widest text-ink/60">
-          {student?.class_name}
-          <br />
-          {today}
-        </span>
+        <span className="text-xs font-medium text-cornflower">{student?.class_name}</span>
       </header>
 
-      {/* Greeting */}
       <div className="mt-8">
-        <p className="animate-fade-up text-ink/60" style={{ animationDelay: '60ms' }}>
-          {greeting()}
-        </p>
-        <h1 className="mt-1 font-display text-6xl font-extrabold leading-none tracking-tight text-ink">
-          <span className="hl" style={{ animationDelay: `${0.2 + first.length * 0.05 + 0.25}s` }}>
-            <RiseText text={first} />
-          </span>
+        <p className="animate-fade-up text-sm text-mute">{greeting()}</p>
+        <h1 className="text-5xl font-semibold leading-tight tracking-tight">
+          <RiseText text={first} />
         </h1>
       </div>
 
-      {/* Numbers */}
-      <div className="animate-fade-up mt-8 flex divide-x divide-ink border-y-2 border-ink" style={{ animationDelay: '120ms' }}>
-        <Stat label="To do" value={pending.length} />
-        <Stat label="Done" value={done.length} />
+      <div className="mt-6 flex gap-3">
+        <Stat label="To do" value={pending.length} delay={150} />
+        <Stat label="Done" value={done.length} delay={230} />
       </div>
 
-      <RegisterStrip tests={tests} />
-
-      {error && <p className="mt-6 border-l-4 border-ink bg-paper-dark p-3 text-sm text-ink">{error}</p>}
+      {error && <p className="mt-4 rounded-2xl bg-red-500/15 p-3 text-sm text-red-300">{error}</p>}
 
       {loading ? (
-        <div className="mt-16 flex justify-center text-ink">
-          <Loader2 className="animate-spin" size={26} />
+        <div className="mt-16 flex justify-center text-cornflower">
+          <Loader2 className="animate-spin" size={28} />
         </div>
-      ) : pending.length === 0 ? (
-        <div className="animate-fade-up mt-12">
-          <span className="relative mb-5 flex h-16 w-16 items-center justify-center border-2 border-ink">
-            <span className="box-fill absolute inset-0 bg-cornflower" style={{ animationDelay: '0.4s' }} />
-            <svg viewBox="0 0 24 24" className="relative h-9 w-9">
+      ) : next ? (
+        <>
+          {/* Up next */}
+          <Link
+            to={`/student/tests/${next.id}`}
+            style={{ animationDelay: '300ms' }}
+            className="sheen animate-fade-up relative mt-3 block overflow-hidden rounded-3xl bg-cornflower p-5 text-ink transition-transform active:scale-[0.98]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-medium">Up next</p>
+              <div className="flex gap-1.5">
+                {isWritten(next) && (
+                  <span className="rounded-full bg-ink/10 px-2.5 py-0.5 text-xs font-medium">Written</span>
+                )}
+                {next.duration_minutes && (
+                  <span className="flex items-center gap-1 rounded-full bg-ink px-2.5 py-0.5 text-xs font-medium text-white">
+                    <Timer size={11} /> {next.duration_minutes} min
+                  </span>
+                )}
+              </div>
+            </div>
+            <h2 className="mt-1 text-3xl font-semibold leading-tight">{next.title}</h2>
+            <p className="mt-1 text-sm">
+              {plural(next.question_count, 'question')} · {next.total_marks} marks
+            </p>
+            <span className="mt-5 flex items-center justify-between rounded-full bg-ink px-5 py-3 text-sm font-medium text-white">
+              Start test <ArrowRight size={18} />
+            </span>
+          </Link>
+
+          {rest.length > 0 && (
+            <>
+              <h2 className="animate-fade-up mt-7 text-sm font-medium text-mute" style={{ animationDelay: '380ms' }}>
+                Also waiting
+              </h2>
+              <div className="mt-2 space-y-2">
+                {rest.map((t, i) => (
+                  <Link
+                    key={t.id}
+                    to={`/student/tests/${t.id}`}
+                    style={{ animationDelay: `${440 + i * 70}ms` }}
+                    className="animate-fade-up flex items-center justify-between gap-3 rounded-2xl bg-ink-soft p-4 transition active:scale-[0.98] hover:bg-ink-raised"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-base font-medium">{t.title}</p>
+                      <p className="mt-0.5 text-xs text-mute">
+                        {plural(t.question_count, 'question')} · {t.total_marks} marks
+                        {isWritten(t) ? ' · written' : ''}
+                      </p>
+                    </div>
+                    {t.duration_minutes ? (
+                      <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-cornflower">
+                        <Timer size={12} /> {t.duration_minutes} min
+                      </span>
+                    ) : (
+                      <ArrowRight size={18} className="shrink-0 text-mute" />
+                    )}
+                  </Link>
+                ))}
+              </div>
+            </>
+          )}
+        </>
+      ) : (
+        <div className="animate-fade-up mt-3 rounded-3xl bg-ink-soft p-8 text-center" style={{ animationDelay: '300ms' }}>
+          <span className="animate-pop mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-cornflower">
+            <svg viewBox="0 0 24 24" className="h-9 w-9">
               <path
                 className="tick-draw"
                 pathLength="1"
@@ -125,89 +153,28 @@ export default function StudentHome() {
                 strokeWidth="3"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                style={{ animationDelay: '0.6s' }}
+                style={{ animationDelay: '0.5s' }}
               />
             </svg>
           </span>
-          <p className="font-display text-4xl font-extrabold leading-tight text-ink">
-            All caught up<span className="text-cornflower">.</span>
-          </p>
-          <p className="mt-2 max-w-sm text-ink/60">
+          <h2 className="mt-4 text-2xl font-semibold">All caught up</h2>
+          <p className="mt-1 text-sm text-mute">
             {tests.length === 0
               ? 'Your teacher has not published a test for your class yet.'
               : 'You have finished every test. Your marks are under Scores.'}
           </p>
         </div>
-      ) : (
-        <>
-          <SectionHead>To do</SectionHead>
-          <div>
-            {pending.map((t, i) => {
-              const written = Number(t.total_marks) > Number(t.objective_marks)
-              return (
-                <Reveal key={t.id} delay={Math.min(i, 6) * 0.07}>
-                  <div className="relative">
-                    <Link to={`/student/tests/${t.id}`} className="row group flex items-start gap-4 py-5">
-                      <span className="pt-2 font-mono text-sm font-bold text-ink/40 transition-colors group-hover:text-ink">
-                        {String(i + 1).padStart(2, '0')}
-                      </span>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                          <h3 className="font-display text-2xl font-extrabold leading-tight tracking-tight text-ink transition-transform duration-300 group-hover:translate-x-1.5">
-                            {t.title}
-                          </h3>
-                          {isNew(t) && (
-                            <span
-                              className="stamp border-2 border-cornflower-dark px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-cornflower-dark"
-                              style={{ '--sd': `${0.5 + i * 0.1}s` }}
-                            >
-                              New
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="mt-2 flex flex-wrap gap-1.5">
-                          <span className={chip}>
-                            {t.question_count} {Number(t.question_count) === 1 ? 'question' : 'questions'}
-                          </span>
-                          <span className={chip}>{t.total_marks} marks</span>
-                          {written && <span className={`${chip} bg-ink text-white`}>Written</span>}
-                          {t.duration_minutes && (
-                            <span className={`${chip} flex items-center gap-1 bg-cornflower`}>
-                              <Timer size={10} /> {t.duration_minutes} min
-                            </span>
-                          )}
-                          {t.due_at && <span className={chip}>Due {new Date(t.due_at).toLocaleDateString()}</span>}
-                        </div>
-                      </div>
-
-                      <span className="mt-1 flex h-10 w-10 shrink-0 items-center justify-center border-2 border-ink text-ink transition-colors duration-300 group-hover:bg-ink group-hover:text-white">
-                        <ArrowRight size={20} className="transition-transform duration-300 group-hover:-rotate-45" />
-                      </span>
-                    </Link>
-                    <span className="draw-x absolute inset-x-0 bottom-0 h-px bg-ink" />
-                  </div>
-                </Reveal>
-              )
-            })}
-          </div>
-        </>
       )}
 
       {done.length > 0 && (
-        <Reveal className="mt-10">
-          <div className="relative">
-            <Link to="/student/scores" className="row group flex items-center justify-between py-4">
-              <span className="font-mono text-xs font-bold uppercase tracking-widest text-ink">
-                See your scores ({done.length})
-              </span>
-              <ArrowRight size={20} className="transition-transform duration-300 group-hover:translate-x-1.5" />
-            </Link>
-            <span className="draw-x absolute inset-x-0 bottom-0 h-px bg-ink" />
-            <span className="draw-x absolute inset-x-0 top-0 h-px bg-ink" />
-          </div>
-        </Reveal>
+        <Link
+          to="/student/scores"
+          className="animate-fade-up mt-6 flex items-center justify-between rounded-2xl bg-ink-soft p-4 transition active:scale-[0.98] hover:bg-ink-raised"
+          style={{ animationDelay: '520ms' }}
+        >
+          <span className="text-sm font-medium">See your scores ({done.length})</span>
+          <ArrowRight size={18} className="text-cornflower" />
+        </Link>
       )}
     </StudentShell>
   )

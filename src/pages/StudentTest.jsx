@@ -13,7 +13,7 @@ import { getStudent, studentRpc } from '../lib/student'
 
 const letters = ['A', 'B', 'C', 'D']
 const has = (v) => v !== undefined && String(v).trim() !== ''
-const colours = ['bg-cornflower', 'bg-ink', 'bg-cornflower-light', 'bg-paper-dark']
+const colours = ['bg-cornflower', 'bg-white', 'bg-cornflower-light', 'bg-cornflower-dark']
 const block = (e) => e.preventDefault()
 
 function formatTime(total) {
@@ -231,9 +231,9 @@ export default function StudentTest() {
   if (!test) {
     return (
       <StudentShell>
-        <div className="rounded-2xl bg-white p-6 text-center">
-          <p className="text-ink">{error || 'Test not found.'}</p>
-          <Link to="/student/tests" className="mt-4 inline-block font-semibold text-cornflower-dark hover:underline">
+        <div className="rounded-3xl bg-ink-soft p-6 text-center">
+          <p>{error || 'Test not found.'}</p>
+          <Link to="/student/tests" className="mt-4 inline-block font-medium text-cornflower hover:underline">
             Back to my tests
           </Link>
         </div>
@@ -248,35 +248,33 @@ export default function StudentTest() {
     return (
       <StudentShell>
         <Confetti />
-        <div className="animate-pop relative rounded-3xl border border-ink/10 bg-white p-8 text-center shadow-xl shadow-cornflower/10">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-cornflower text-ink">
-            <PartyPopper size={28} />
+        <div className="animate-pop relative rounded-3xl bg-ink-soft p-8 text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-cornflower text-ink">
+            <PartyPopper size={26} />
           </div>
-          <h1 className="mt-4 text-3xl font-bold text-ink">Submitted!</h1>
+          <h1 className="mt-4 text-3xl font-semibold">Submitted</h1>
 
           {total > 0 && (
             <>
               <div className="mt-6 flex justify-center">
                 <ProgressRing percent={pct} size={150} stroke={12}>
-                  <span className="text-3xl text-ink">{Math.round(shownScore)}</span>
+                  <span className="text-4xl">{Math.round(shownScore)}</span>
                 </ProgressRing>
               </div>
-              <p className="mt-3 text-sm uppercase tracking-widest text-ink/50">
-                Objective score, out of {total}
-              </p>
-              <p className="mt-2 text-lg font-semibold text-ink">{message}</p>
+              <p className="mt-3 text-sm text-mute">Objective score, out of {total}</p>
+              <p className="mt-2 text-lg font-medium">{message}</p>
             </>
           )}
 
           {result.pending > 0 && (
-            <p className="mt-4 rounded-xl bg-cornflower-light/60 p-3 text-sm text-ink/80">
+            <p className="mt-4 rounded-2xl bg-ink-raised p-3 text-sm text-mute">
               {result.pending} written question{result.pending > 1 ? 's' : ''} will be marked by your teacher.
             </p>
           )}
 
           <Link
             to="/student/tests"
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-ink px-6 py-3 font-semibold text-paper transition hover:-translate-y-0.5 hover:bg-ink-soft"
+            className="mt-6 inline-flex items-center gap-2 rounded-full bg-cornflower px-6 py-3 font-semibold text-ink transition active:scale-[0.98]"
           >
             Back to home
           </Link>
@@ -297,51 +295,47 @@ export default function StudentTest() {
     ]
     return (
       <StudentShell>
-        <div className="animate-fade-up rounded-3xl border border-ink/10 bg-white p-6 shadow-sm">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-ink text-cornflower">
-            <ListChecks size={28} />
+        <div className="animate-fade-up rounded-3xl bg-ink-soft p-6">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-cornflower text-ink">
+            <ListChecks size={24} />
           </div>
-          <h1 className="mt-4 text-3xl font-bold text-ink">{test.title}</h1>
+          <h1 className="mt-4 text-3xl font-semibold leading-tight">{test.title}</h1>
 
-          <div className="mt-4 flex flex-wrap gap-2 text-sm">
-            <span className="rounded-full bg-paper-dark px-3 py-1 font-medium text-ink/70">
-              {test.question_count} questions
-            </span>
-            <span className="rounded-full bg-paper-dark px-3 py-1 font-medium text-ink/70">
-              {test.total_marks} marks
-            </span>
+          <div className="mt-4 flex flex-wrap gap-2 text-xs font-medium">
+            <span className="rounded-full bg-ink-raised px-3 py-1">{test.question_count} questions</span>
+            <span className="rounded-full bg-ink-raised px-3 py-1">{test.total_marks} marks</span>
             {test.duration_minutes && (
-              <span className="flex items-center gap-1 rounded-full bg-cornflower-light px-3 py-1 font-medium text-ink">
-                <Timer size={13} /> {test.duration_minutes} minutes
+              <span className="flex items-center gap-1 rounded-full bg-cornflower px-3 py-1 text-ink">
+                <Timer size={12} /> {test.duration_minutes} minutes
               </span>
             )}
           </div>
 
-          <div className="mt-5 rounded-2xl bg-paper p-4">
-            <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <ShieldAlert size={16} className="text-cornflower-dark" /> Before you start
+          <div className="mt-5 rounded-2xl bg-ink-raised p-4">
+            <p className="flex items-center gap-2 text-sm font-medium">
+              <ShieldAlert size={16} className="text-cornflower" /> Before you start
             </p>
-            <ul className="mt-2 space-y-2 text-sm text-ink/80">
+            <ul className="mt-3 space-y-2.5 text-sm text-mute">
               {rules.map((r) => (
                 <li key={r} className="flex gap-2">
-                  <Check size={16} className="mt-0.5 shrink-0 text-cornflower-dark" />
+                  <Check size={16} className="mt-0.5 shrink-0 text-cornflower" />
                   {r}
                 </li>
               ))}
             </ul>
           </div>
 
-          {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-600">{error}</p>}
+          {error && <p className="mt-4 rounded-2xl bg-red-500/15 p-3 text-sm text-red-300">{error}</p>}
 
           <button
             onClick={begin}
             disabled={starting}
-            className="animate-pulse-soft mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-cornflower text-lg font-semibold text-ink transition hover:bg-cornflower-dark active:scale-[0.98] disabled:opacity-60"
+            className="animate-pulse-soft mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-cornflower text-lg font-semibold text-ink transition active:scale-[0.98] disabled:opacity-60"
           >
             {starting ? <Loader2 size={20} className="animate-spin" /> : <Play size={20} />}
             Start test
           </button>
-          <Link to="/student/tests" className="mt-3 block text-center text-sm text-ink/50 hover:underline">
+          <Link to="/student/tests" className="mt-3 block text-center text-sm text-mute hover:text-white">
             Not now
           </Link>
         </div>
@@ -374,28 +368,28 @@ export default function StudentTest() {
     remaining == null
       ? ''
       : remaining <= 60
-      ? 'animate-pulse-soft bg-red-100 text-red-700'
+      ? 'animate-pulse-soft bg-red-500/20 text-red-300'
       : remaining <= 300
-      ? 'bg-amber-100 text-amber-800'
-      : 'bg-white text-ink ring-1 ring-ink/10'
+      ? 'bg-amber-400/15 text-amber-300'
+      : 'bg-ink-soft text-white'
 
   return (
     <StudentShell hideNav>
       {/* Warning when the student left the page */}
       {warn && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/70 p-4 backdrop-blur-sm">
-          <div className="animate-pop w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
-              <AlertTriangle size={28} />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+          <div className="animate-pop w-full max-w-sm rounded-3xl bg-ink-raised p-6 text-center ring-1 ring-white/10">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-400/15 text-amber-300">
+              <AlertTriangle size={26} />
             </div>
-            <h2 className="mt-4 text-2xl font-bold text-ink">Warning</h2>
-            <p className="mt-2 text-ink/70">
+            <h2 className="mt-4 text-2xl font-semibold">Warning</h2>
+            <p className="mt-2 text-sm text-mute">
               You left the test page. This has been recorded and your teacher will see it. You have left{' '}
-              <strong>{Math.max(switches, 1)}</strong> time{Math.max(switches, 1) > 1 ? 's' : ''}. Please stay on this page until you finish.
+              <span className="font-semibold text-white">{Math.max(switches, 1)}</span> time{Math.max(switches, 1) > 1 ? 's' : ''}. Please stay on this page until you finish.
             </p>
             <button
               onClick={() => setWarn(false)}
-              className="mt-5 w-full rounded-2xl bg-ink px-5 py-3 font-semibold text-paper transition hover:bg-ink-soft active:scale-[0.98]"
+              className="mt-5 w-full rounded-full bg-white px-5 py-3 font-semibold text-ink transition active:scale-[0.98]"
             >
               I understand
             </button>
@@ -408,13 +402,13 @@ export default function StudentTest() {
         <button
           onClick={exit}
           aria-label="Leave test"
-          className="rounded-xl bg-white p-2.5 ring-1 ring-ink/10 transition hover:bg-paper-dark active:scale-95"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink-soft transition active:scale-95 hover:bg-ink-raised"
         >
           <X size={18} />
         </button>
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold text-ink">{test.title}</p>
-          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-ink/10">
+          <p className="truncate text-sm font-medium">{test.title}</p>
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
             <div
               className="h-full rounded-full bg-cornflower transition-all duration-500"
               style={{ width: `${(answered / questions.length) * 100}%` }}
@@ -422,33 +416,30 @@ export default function StudentTest() {
           </div>
         </div>
         {remaining != null && (
-          <span className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold tabular-nums transition-colors ${timerClass}`}>
+          <span className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold tabular-nums transition-colors ${timerClass}`}>
             <Timer size={14} /> {formatTime(remaining)}
           </span>
         )}
-        <span className="text-sm font-semibold text-ink/60">
-          {index + 1}/{questions.length}
-        </span>
       </div>
 
       {switches > 0 && (
-        <p className="mt-3 flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
+        <p className="mt-3 flex items-center gap-2 rounded-xl bg-amber-400/10 px-3 py-2 text-xs font-medium text-amber-300">
           <AlertTriangle size={14} /> You have left this page {switches} time{switches > 1 ? 's' : ''}. This is recorded.
         </p>
       )}
 
       {/* Question chips */}
-      <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1">
+      <div className="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1">
         {questions.map((x, i) => (
           <button
             key={x.id}
             onClick={() => goTo(i)}
-            className={`h-10 w-10 shrink-0 rounded-xl text-sm font-semibold transition-all active:scale-90 ${
+            className={`h-10 w-10 shrink-0 rounded-full text-sm font-semibold transition-all active:scale-90 ${
               i === index
-                ? 'bg-ink text-paper shadow-lg shadow-ink/20'
+                ? 'bg-white text-ink'
                 : isDone(x)
                 ? 'bg-cornflower text-ink'
-                : 'bg-white text-ink/60 ring-1 ring-ink/10'
+                : 'bg-ink-soft text-mute'
             }`}
           >
             {i + 1}
@@ -464,18 +455,18 @@ export default function StudentTest() {
         onPaste={block}
         onDrop={block}
         onContextMenu={block}
-        className={`${dir === 'back' ? 'animate-slide-right' : 'animate-slide-left'} mt-4 rounded-3xl border border-ink/10 bg-white p-5 shadow-sm`}
+        className={`${dir === 'back' ? 'animate-slide-right' : 'animate-slide-left'} mt-4 rounded-3xl bg-ink-soft p-5`}
       >
-        <div className="flex items-center justify-between">
-          <span className="rounded-full bg-paper-dark px-3 py-1 text-xs font-semibold text-ink/70">
+        <div className="flex items-center justify-between text-xs font-medium">
+          <span className="rounded-full bg-ink-raised px-3 py-1 text-mute">
             {q.kind === 'objective' ? 'Objective' : q.kind === 'worked' ? 'Worked example' : 'Theory'}
           </span>
-          <span className="rounded-full bg-cornflower-light px-3 py-1 text-xs font-semibold text-ink">
+          <span className="rounded-full bg-cornflower/15 px-3 py-1 text-cornflower">
             {q.max_marks} mark{q.max_marks > 1 ? 's' : ''}
           </span>
         </div>
 
-        <div className="mt-4 select-none text-lg leading-relaxed text-ink">
+        <div className="mt-4 select-none text-lg leading-relaxed text-white">
           <MathText text={q.body} />
         </div>
 
@@ -487,20 +478,18 @@ export default function StudentTest() {
                 <button
                   key={o.i}
                   onClick={() => setAnswer(String(o.i))}
-                  className={`flex w-full select-none items-center gap-3 rounded-2xl border-2 p-3 text-left transition-all duration-200 active:scale-[0.98] ${
-                    picked
-                      ? 'border-cornflower bg-cornflower-light shadow-lg shadow-cornflower/20'
-                      : 'border-transparent bg-paper hover:border-cornflower/50'
+                  className={`flex w-full select-none items-center gap-3 rounded-2xl p-3.5 text-left transition-all duration-200 active:scale-[0.98] ${
+                    picked ? 'bg-cornflower text-ink' : 'bg-ink-raised text-white hover:ring-1 hover:ring-cornflower/50'
                   }`}
                 >
                   <span
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-bold transition-colors ${
-                      picked ? 'bg-cornflower text-ink' : 'bg-white text-ink/60'
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-semibold ${
+                      picked ? 'bg-ink text-cornflower' : 'bg-white/10 text-mute'
                     }`}
                   >
                     {picked ? <Check size={18} className="animate-pop" /> : letters[pos]}
                   </span>
-                  <span className="text-ink">
+                  <span>
                     <MathText text={o.text} />
                   </span>
                 </button>
@@ -514,7 +503,7 @@ export default function StudentTest() {
               onChange={(e) => setAnswer(e.target.value)}
               rows={6}
               placeholder="Type your answer here, or add photos of your working below."
-              className="w-full rounded-2xl border-2 border-transparent bg-paper p-4 text-ink outline-none transition focus:border-cornflower focus:bg-white focus:ring-4 focus:ring-cornflower/20"
+              className="w-full rounded-2xl bg-ink-raised p-4 text-white outline-none ring-1 ring-white/10 transition placeholder:text-mute focus:ring-2 focus:ring-cornflower [color-scheme:dark]"
             />
             <PhotoAnswer
               studentId={student.id}
@@ -529,16 +518,16 @@ export default function StudentTest() {
         )}
       </div>
 
-      {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-600">{error}</p>}
+      {error && <p className="mt-4 rounded-2xl bg-red-500/15 p-3 text-sm text-red-300">{error}</p>}
 
       {/* Fixed action bar */}
-      <div className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-ink/10 bg-paper/90 px-4 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-3xl gap-3 py-3">
+      <div className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-ink/90 px-5 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-lg gap-3 py-3">
           <button
             onClick={() => goTo(Math.max(0, index - 1))}
             disabled={index === 0}
             aria-label="Previous question"
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white ring-1 ring-ink/15 transition active:scale-95 disabled:opacity-30"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-ink-soft transition active:scale-95 disabled:opacity-30"
           >
             <ArrowLeft size={20} />
           </button>
@@ -547,7 +536,7 @@ export default function StudentTest() {
             <button
               onClick={() => submit(false)}
               disabled={busy || uploading}
-              className="animate-pulse-soft flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-cornflower font-semibold text-ink transition hover:bg-cornflower-dark active:scale-[0.98] disabled:opacity-60"
+              className="animate-pulse-soft flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-cornflower font-semibold text-ink transition active:scale-[0.98] disabled:opacity-60"
             >
               {busy || uploading ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
               {uploading ? 'Uploading photo...' : remaining === 0 ? 'Submitting...' : 'Submit test'}
@@ -555,7 +544,7 @@ export default function StudentTest() {
           ) : (
             <button
               onClick={() => goTo(index + 1)}
-              className="flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-ink font-semibold text-paper transition hover:bg-ink-soft active:scale-[0.98]"
+              className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-white font-semibold text-ink transition active:scale-[0.98]"
             >
               Next <ArrowRight size={18} />
             </button>
