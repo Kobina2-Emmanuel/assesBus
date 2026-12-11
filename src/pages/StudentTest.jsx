@@ -180,8 +180,9 @@ export default function StudentTest() {
     setStarting(true)
     setError('')
     try {
-      const data = await studentRpc('student_start_test', { p_test: id, p_begin: true })
+          const data = await studentRpc('student_start_test', { p_test: id, p_begin: true })
       setTest(data)
+      try { localStorage.removeItem(backupKey()) } catch {}
       startRun(data)
     } catch (err) {
       setError(err.message)
